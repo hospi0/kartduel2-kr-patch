@@ -11,7 +11,7 @@ for r in range(16,48):
         try: KAN.append(b.decode('euc_jp').encode('cp932'))
         except UnicodeDecodeError: pass
 KAN=KAN[:2965]
-ADV={' ':5,'@':6,',':7,'.':7,'!':7,'?':10}
+ADV={' ':5,'@':8,'①':8,',':7,'.':7,'!':7,'?':10}
 class Font:
     def __init__(s):
         s.path='data/charmap.txt';s.k=[l.rstrip('\n') for l in open(s.path,encoding='utf-8')] if os.path.exists(s.path) else [];s.m={c:i for i,c in enumerate(s.k)}
@@ -26,8 +26,8 @@ class Font:
     def width(s,t): return sum(s.adv(c) for c in s.dot(t))-1
     def glyph(s,c):
         a=np.zeros((11,16),bool)
-        if c not in ' @':
-            g=draw.glyph('.' if c=='．' else c,11).copy();ys,xs=np.nonzero(g)
+        if c not in ' @':   # @ = 숫자 폭 빈칸, ① = 다른 숫자와 같은 폭의 1 (결과 화면 줄 맞춤)
+            g=draw.glyph({'．':'.','①':'1'}.get(c,c),11).copy();g=np.roll(g,1,1) if c=='①' else g;ys,xs=np.nonzero(g)
             while ys.max()-ys.min()>10:   # 똑같은 이웃 줄 하나를 뺌
                 k=[q for q in range(ys.min(),ys.max()) if g[q].any() and (g[q]==g[q+1]).all()][-1];g=np.vstack([g[:k],g[k+1:],g[:1]*0]);ys,xs=np.nonzero(g)
             dy=min(-1,10-int(ys.max()));dy=max(dy,-int(ys.min()));assert ys.max()+dy<=10 and xs.max()<12,(c,ys.min(),ys.max(),xs.max())
@@ -118,7 +118,7 @@ class Patch:
 def msgs():
     M=[]
     for l in open('data/msg_kr.txt',encoding='utf-8'): a,t=l.rstrip('\n').split('|');M.append((0x80060000+int(a,16),t))
-    return M+[(0x80067D24+n*4,(f'@{n}' if n<10 else str(n))+'개') for n in range(20)]+[(0x80067D74,'전 문제 정답!!')]
+    return M+[(0x80067D24+n*4,(f'@{n}' if n<10 else str(n)).replace('1','①')+'개') for n in range(20)]+[(0x80067D74,'전 문제 정답!!')]
 POOL=[(0x8001058C,0x80010660),(0x800106D8,0x800108C0),(0x800108D0,0x800108E0),(0x800831E4,0x8008328C)]
 def make(d):
     p=Patch(d);sz={}
